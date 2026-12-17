@@ -21,7 +21,8 @@ public enum ClipboardModule: ToolModule {
     @MainActor public static func start(_ context: ToolkitContext) {
         guard history == nil else { return }
         let new = ClipboardHistory(
-            files: HistoryFiles(folder: context.paths.support.appending(path: "clipboard", directoryHint: .isDirectory)),
+            files: HistoryFiles(folder: context.paths.support.appending(path: "clipboard", directoryHint: .isDirectory),
+                                startsPaused: true),
             store: context.clipboard, board: SystemBoard(board: .general),
             frontApp: SourceApp(NSWorkspace.shared.frontmostApplication)
         )

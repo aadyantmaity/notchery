@@ -27,8 +27,8 @@ For Macs with Apple silicon (M1 or later) and macOS 26 or later. Your Mac does n
 | **Media** | Convert video, get an MP3 from a video, trim video and sound, record your voice, record your screen |
 | **Code** | JSON formatter, JSON to CSV, YAML to JSON, SQL formatter, text comparison, regex tester |
 
-Your original files never change. Notchery always saves a new file. You can choose the folder for new files in Settings,
-or in the tool.
+Your original files never change. Notchery always saves a new file in Downloads. You can choose a different
+folder in Settings, or in the tool.
 
 ## Install
 
@@ -47,8 +47,8 @@ or in the tool.
 
 ## Questions
 
-**Does Notchery save what I copy?** Yes, but only on your Mac. You can turn this off in Settings, under "Clipboard
-history". Notchery ignores passwords that a password manager marks as private.
+**Does Notchery save what I copy?** Not until you turn it on. Open "Clipboard history" and click "Turn on". It then saves
+your copies only on your Mac. Notchery ignores passwords that a password manager marks as private.
 
 **Why does macOS ask for permissions?** Some tools need the microphone, the screen or your folders. macOS asks when you
 first use such a tool. To allow everything together, click "Set Up All" in Settings.

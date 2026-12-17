@@ -89,7 +89,7 @@ public final class FileJob {
 public struct FileJobContext: Sendable {
     private let onProgress: @Sendable (Double) -> Void
     private let lastReported = LastProgress()
-    /// The folder that the user selected. Nil is the usual location.
+    /// The folder that the user selected. Nil is Downloads.
     public let folder: SavedFolder?
 
     public init(folder: SavedFolder? = nil, onProgress: @escaping @Sendable (Double) -> Void = { _ in }) {
@@ -104,12 +104,12 @@ public struct FileJobContext: Sendable {
 
     public func checkCancelled() throws { try Task.checkCancellation() }
 
-    /// Makes a new file adjacent to `original`, such as "Photo compressed.jpg". For a pasted image, it uses Downloads.
-    /// If the user selected a folder, the file goes there.
+    /// Makes a new file with the name of `original`, such as "Photo compressed.jpg". It goes to the folder that the user
+    /// selected, or to Downloads.
     /// `body` writes to a temporary file. This moves the file to its final location only if `body` is successful.
     /// It never replaces a file. If the name is in use, it adds a number to the name.
     public func write(
-        nextTo original: URL, suffix: String = "", extension ext: String? = nil,
+        from original: URL, suffix: String = "", extension ext: String? = nil,
         body: (URL) async throws -> Void
     ) async throws -> URL {
         // A name has a maximum of 255 bytes. This keeps space for the suffix, the extension and a number.
@@ -117,7 +117,7 @@ public struct FileJobContext: Sendable {
         var stem = original.deletingPathExtension().lastPathComponent
         while stem.utf8.count > max(space, 1), stem.count > 1 { stem.removeLast() }
         return try await write(
-            in: folder?.resolved() ?? PastedImage.outputFolder(for: original),
+            in: folder?.resolved() ?? SaveLocation.usualFolder(for: original),
             name: suffix.isEmpty ? stem : "\(stem) \(suffix)",
             extension: ext ?? original.pathExtension,
             body: body

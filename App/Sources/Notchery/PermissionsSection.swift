@@ -61,18 +61,40 @@ struct PermissionsSection: View {
     }
 }
 
-/// Quits the app and opens it again.
+/// Quits the app and opens it again. This also works in the sandbox, where an app cannot run a script.
 @MainActor
 enum AppReopener {
-    /// The script waits for the end of this app, because only one copy can run.
-    static let script = "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; open \"$2\""
+    private static let key = "isReopening"
 
+    /// The new copy starts before this one quits. It sees `key` and waits.
     static func reopen() {
-        let process = Process()
-        process.executableURL = URL(filePath: "/bin/sh")
-        process.arguments = ["-c", script, "sh", "\(getpid())", Bundle.main.bundlePath]
-        do { try process.run() } catch { return }
-        NSApp.terminate(nil)
+        UserDefaults.standard.set(Date.now, forKey: key)
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
+            let isOpen = error == nil
+            Task { @MainActor in
+                if isOpen { NSApp.terminate(nil) } else { UserDefaults.standard.removeObject(forKey: key) }
+            }
+        }
+    }
+
+    /// True in the new copy. An old value has no effect, because the first copy possibly stopped before it opened the new one.
+    static func takeRequest(from defaults: UserDefaults = .standard, now: Date = .now) -> Bool {
+        guard let date = defaults.object(forKey: key) as? Date else { return false }
+        defaults.removeObject(forKey: key)
+        return (0..<30).contains(now.timeIntervalSince(date))
+    }
+
+    /// Two copies must not use the same files. The first copy can need some seconds to complete a recording.
+    /// Returns false if it does not stop.
+    static func waitForEnd(limit: Duration = .seconds(20), isRunning: () -> Bool) async -> Bool {
+        let end = ContinuousClock.now + limit
+        while isRunning() {
+            guard ContinuousClock.now < end else { return false }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return true
     }
 }
 
@@ -85,7 +107,7 @@ enum FolderPermission {
     private static let folders: [URL] = [.desktopDirectory, .documentsDirectory, .downloadsDirectory]
 
     static let permission = Permission(
-        id: "folders", name: "Desktop, Documents and Downloads", purpose: "To save new files next to the originals. macOS asks once for each folder.",
+        id: "folders", name: "Desktop, Documents and Downloads", purpose: "To open files you paste, and to save new files. macOS asks once for each folder.",
         page: "Privacy_FilesAndFolders", state: { state }, request: check, recheck: check)
 
     private static func check() async {

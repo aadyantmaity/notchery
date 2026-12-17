@@ -19,6 +19,9 @@ final class ClipboardHistory {
     /// Information for the user, for example that a copy was too large.
     private(set) var problem: String?
 
+    /// The app saves nothing, and there is nothing to show.
+    var isOff: Bool { isLoaded && settings.isPaused && items.isEmpty }
+
     let files: HistoryFiles
     @ObservationIgnored private let board: any ClipboardBoard
     @ObservationIgnored private let store: ClipboardStore

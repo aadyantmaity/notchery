@@ -129,7 +129,7 @@ enum ImageWork {
         var outcome = ImageOutcome(result: .kept(""), originalSize: info.fileSize)
         var size = 0
         do {
-            let url = try await context.write(nextTo: file, suffix: suffix, extension: format.rawValue) { temporary in
+            let url = try await context.write(from: file, suffix: suffix, extension: format.rawValue) { temporary in
                 outcome.notes = try autoreleasepool {
                     try make(file, info, recipe, plan: plan, as: format, quality: quality, context, at: temporary)
                 }

@@ -38,11 +38,6 @@ public enum PastedImage {
         file.deletingLastPathComponent().resolvingSymlinksInPath().path == folder.resolvingSymlinksInPath().path
     }
 
-    /// The folder for new files. A pasted image has no original that the user can find, thus its results go to Downloads.
-    public static func outputFolder(for original: URL) -> URL {
-        contains(original) ? .downloadsDirectory : original.deletingLastPathComponent()
-    }
-
     public static func removeAll() { try? FileManager.default.removeItem(at: folder) }
 
     @MainActor static func file(from board: NSPasteboard, now: Date = .now) -> URL? {

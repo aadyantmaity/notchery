@@ -51,7 +51,7 @@ struct CropView: View {
                     StatusLine("Reading \(file.lastPathComponent)")
                 }
                 if offered > 1 { StatusLine("This works on one image at a time, so only the first of \(offered) is used") }
-                if preview != nil { SaveRow(job, originals: [file]).disabled(job.isRunning) }
+                if preview != nil { SaveRow(job).disabled(job.isRunning) }
                 if job.state != .finished([]) { FileJobStatus(job, title: "Cropping") }
             } else {
                 FileDropArea("Drop an image here", pasteTypes: [.image], allowsMultiple: false) { file = $0.first }

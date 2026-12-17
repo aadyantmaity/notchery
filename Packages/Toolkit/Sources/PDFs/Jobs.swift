@@ -51,7 +51,7 @@ enum PDFJobs {
 
     static func merge(_ inputs: [PDFInput], context: FileJobContext) async throws -> URL {
         guard let first = inputs.first else { throw Problem("Add some PDFs first") }
-        return try await context.write(nextTo: first.url, suffix: "merged", extension: "pdf") { target in
+        return try await context.write(from: first.url, suffix: "merged", extension: "pdf") { target in
             var graph = PDFGraph()
             var parts: [PDFPart] = []
             // Core Graphics must have all originals open until the end.
@@ -85,7 +85,7 @@ enum PDFJobs {
             var graph = whole
             let part = graph.takePart(source, keeping: output.pages)
             let catalog = graph.assemble([part])
-            let file = try await context.write(nextTo: input.url, suffix: output.suffix, extension: "pdf") { target in
+            let file = try await context.write(from: input.url, suffix: output.suffix, extension: "pdf") { target in
                 try save(graph, catalog: catalog, info: source.info, to: target, pages: output.pages.count,
                          progress: Double(index) * share...Double(index + 1) * share, context: context)
             }
@@ -112,7 +112,7 @@ enum PDFJobs {
     private static func change(
         _ input: PDFInput, suffix: String, context: FileJobContext, _ edit: (inout PDFGraph, PDFGraph.Source) throws -> Void
     ) async throws -> URL {
-        try await context.write(nextTo: input.url, suffix: suffix, extension: "pdf") { target in
+        try await context.write(from: input.url, suffix: suffix, extension: "pdf") { target in
             var graph = PDFGraph()
             let source = try graph.load(PDFOpener.open(input.url, password: input.password), checkCancelled: context.checkCancelled)
             try edit(&graph, source)
@@ -126,7 +126,7 @@ enum PDFJobs {
     static func compress(_ input: PDFInput, level: CompressionLevel, context: FileJobContext) async throws -> CompressionResult {
         let before = PDFOpener.byteCount(input.url)
         do {
-            let file = try await context.write(nextTo: input.url, suffix: "compressed", extension: "pdf") { target in
+            let file = try await context.write(from: input.url, suffix: "compressed", extension: "pdf") { target in
                 var graph = PDFGraph()
                 let source = try graph.load(PDFOpener.open(input.url, password: input.password), checkCancelled: context.checkCancelled)
                 graph.dropPrivateData()

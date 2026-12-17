@@ -90,7 +90,7 @@ enum Trimmer {
         let facts = try await MediaFacts.load(asset)
         let plan = try await plan(asset, facts, start: start, end: end, exact: exact)
         let range = CMTimeRange(start: time(plan.start), end: time(plan.end))
-        return try await context.write(nextTo: source, suffix: "trimmed", extension: plan.fileExtension) { target in
+        return try await context.write(from: source, suffix: "trimmed", extension: plan.fileExtension) { target in
             switch plan.method {
             case .copy:
                 try await Export.run(asset, preset: AVAssetExportPresetPassthrough, as: fileType(plan), to: target, range: range, context: context)

@@ -36,7 +36,7 @@ struct VideoConverterView: View {
                     SegmentedChoice("Codec", selection: $settings.codec, options: VideoCodec.allCases.map { ($0, $0.title) })
                 }
                 .disabled(job.isRunning)
-                SaveRow(job, originals: files).disabled(job.isRunning)
+                SaveRow(job).disabled(job.isRunning)
                 FileJobStatus(job, title: files.count == 1 ? "Converting video" : "Converting \(files.count) videos")
             }
         } footer: {
@@ -112,7 +112,7 @@ struct MP3View: View {
     @ViewState private var job = FileJob()
 
     var body: some View {
-        ToolPage("MP4 to MP3") {
+        ToolPage("Convert to MP3") {
             if files.isEmpty {
                 FileDropArea("Drop videos or sound here", types: MediaFiles.allTypes) { files = $0 }
             } else {
@@ -123,7 +123,7 @@ struct MP3View: View {
                     Text("kbps").font(Style.caption).foregroundStyle(Style.textSecondary)
                 }
                 .disabled(job.isRunning)
-                SaveRow(job, originals: files).disabled(job.isRunning)
+                SaveRow(job).disabled(job.isRunning)
                 FileJobStatus(job, title: files.count == 1 ? "Making MP3" : "Making \(files.count) MP3s")
             }
         } footer: {

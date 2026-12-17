@@ -7,7 +7,7 @@ import Testing
         let folder = FileManager.default.temporaryDirectory.appending(path: "notch-saving-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        do { _ = try await FileJobContext().write(nextTo: folder.appending(path: "a.txt"), suffix: "x", body: body); return Problem("no error") } catch { return error }
+        do { _ = try await FileJobContext().write(from: folder.appending(path: "a.txt"), suffix: "x", body: body); return Problem("no error") } catch { return error }
     }
 
     @Test func aCancelStaysACancel() async {

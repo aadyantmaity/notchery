@@ -7,7 +7,7 @@ enum MP3Converter {
     static func convert(_ source: URL, kilobits: Int, context: FileJobContext) async throws -> URL {
         let asset = try await MediaAsset.open(source)
         let isMP3 = source.pathExtension.lowercased() == "mp3"
-        return try await context.write(nextTo: source, suffix: isMP3 ? "converted" : "", extension: "mp3") { target in
+        return try await context.write(from: source, suffix: isMP3 ? "converted" : "", extension: "mp3") { target in
             try await encode(asset, kilobits: kilobits, to: target, context: context)
         }
     }

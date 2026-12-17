@@ -79,7 +79,7 @@ struct HistoryView: View {
         } footer: {
             StatusLine(status(visible.count))
             SegmentedChoice("Show", selection: $showsPinned, options: [(false, "All"), (true, "Pinned")])
-            Button(history.settings.isPaused ? "Resume" : "Pause") { history.change { $0.isPaused.toggle() } }
+            Button(history.isOff ? "Turn on" : history.settings.isPaused ? "Resume" : "Pause") { history.change { $0.isPaused.toggle() } }
                 .buttonStyle(.notchSecondary)
                 .accessibilityHint(history.settings.isPaused ? "Saves what you copy again" : "Stops saving what you copy")
                 .disabled(!history.isLoaded)
@@ -130,6 +130,8 @@ struct HistoryView: View {
     @ViewBuilder private var empty: some View {
         if !history.isLoaded {
             if history.problem == nil { EmptyState("Opening the history") }
+        } else if history.isOff {
+            EmptyState("Clipboard history is off", detail: "Turn it on to find what you copied later. It stays on this Mac.")
         } else if found != nil {
             EmptyState("Nothing matches “\(query)”", detail: "Try a shorter word, or the name of the app you copied from.")
         } else if showsPinned {
@@ -175,6 +177,8 @@ private struct HistoryNotice: View {
                 ErrorRow(problem)
                 Button("Dismiss") { history.dismissProblem() }.buttonStyle(.notchSecondary)
             }
+        } else if history.isOff {
+            EmptyView()
         } else if history.settings.isPaused {
             StatusLine("Paused. Nothing you copy is saved until you resume.")
         } else if history.access == .denied {

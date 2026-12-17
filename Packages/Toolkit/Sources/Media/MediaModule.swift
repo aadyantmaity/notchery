@@ -45,9 +45,9 @@ public enum MediaModule: ToolModule {
                 makeView: { AnyView(VideoConverterView(files: $0.files)) }
             ),
             Tool(
-                id: "mp4-to-mp3", name: "MP4 to MP3", summary: "The sound of any video or recording", inputLabel: "Media",
+                id: "mp4-to-mp3", name: "Convert to MP3", summary: "The sound of any video or recording", inputLabel: "Media",
                 symbol: "music.note", category: .media,
-                keywords: ["audio", "sound", "extract", "convert", "m4a", "wav", "video", "lame", "song"],
+                keywords: ["mp4", "audio", "sound", "extract", "m4a", "wav", "video", "lame", "song"],
                 match: { MediaFiles.mp3Score($0) },
                 makeView: { AnyView(MP3View(files: $0.files)) }
             ),

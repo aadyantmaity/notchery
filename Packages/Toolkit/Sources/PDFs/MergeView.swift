@@ -23,7 +23,7 @@ struct MergeView: View {
                 StatusLine("Drag to reorder, or click a file and press ↑ or ↓. Links, bookmarks and form fields are kept. Form fields with the same name get a number.")
             }
             if let warning = PDFFile.warning(infos) { StatusLine(warning) }
-            if files.count > 1 { SaveRow(job, originals: [files[0].url]).disabled(job.isRunning) }
+            if files.count > 1 { SaveRow(job).disabled(job.isRunning) }
             FileJobStatus(job, title: "Merging \(counted(files.count, "file"))")
         } footer: {
             if !files.isEmpty {

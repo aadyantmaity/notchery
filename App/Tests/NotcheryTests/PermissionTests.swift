@@ -113,22 +113,23 @@ import Testing
         #expect(height(600) == 600, "the form must scroll")
     }
 
-    @Test func reopenWaitsForTheEndOfTheApp() async throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "notch-reopen-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let app = Process()
-        app.executableURL = URL(filePath: "/bin/sleep")
-        app.arguments = ["1"]
-        try app.run()
-        let script = Process()
-        script.executableURL = URL(filePath: "/bin/sh")
-        // `touch` replaces `open`. Thus the test opens no app.
-        script.arguments = ["-c", AppReopener.script.replacing("open ", with: "touch "), "sh", "\(app.processIdentifier)", folder.appending(path: "it's open").path]
-        try script.run()
-        try await Task.sleep(for: .milliseconds(400))
-        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
-        for _ in 0..<60 where script.isRunning { try await Task.sleep(for: .milliseconds(100)) }
-        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["it's open"])
+    @Test func reopenWaitsForTheEndOfTheApp() async {
+        var checks = 0
+        #expect(await AppReopener.waitForEnd { checks += 1; return checks < 4 })
+        #expect(checks == 4)
+        #expect(await !AppReopener.waitForEnd(limit: .milliseconds(150)) { true })
+    }
+
+    /// An old request must not let a second copy start.
+    @Test func reopenRequestsAreForOneStart() throws {
+        let name = "notch-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(!AppReopener.takeRequest(from: defaults))
+        defaults.set(Date.now, forKey: "isReopening")
+        #expect(AppReopener.takeRequest(from: defaults))
+        #expect(!AppReopener.takeRequest(from: defaults))
+        defaults.set(Date.now.addingTimeInterval(-60), forKey: "isReopening")
+        #expect(!AppReopener.takeRequest(from: defaults))
     }
 }

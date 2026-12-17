@@ -22,7 +22,7 @@ struct QRCodeView: View {
                         .accessibilityLabel("QR code preview")
                 }
             }
-            if code != nil { SaveRow(job, usual: "in Downloads").disabled(job.isRunning) }
+            if code != nil { SaveRow(job).disabled(job.isRunning) }
             FileJobStatus(job, title: "Saving QR code")
         } footer: {
             if let problem, !input.isEmpty { StatusLine(problem, .failed) } else { StatusLine(code == nil ? "Type text or a link" : "Ready to save") }

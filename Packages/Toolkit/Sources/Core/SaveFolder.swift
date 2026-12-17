@@ -43,7 +43,8 @@ public struct SavedFolder: Codable, Sendable, Equatable {
     }
 }
 
-/// The default folder for new files. Nil is the usual location, which is adjacent to the original.
+/// The default folder for new files. Nil is the usual location, which is Downloads, or Music and Movies for
+/// recordings.
 @MainActor @Observable
 public final class SaveLocation {
     public static let shared = SaveLocation()
@@ -57,6 +58,13 @@ public final class SaveLocation {
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         folder = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(SavedFolder.self, from: $0) }
+    }
+
+    nonisolated static let isTesting = ["xctest", "swiftpm-testing-helper"].contains(ProcessInfo.processInfo.processName)
+
+    /// Tests must not put files in the Downloads folder of the user. Thus their files go adjacent to the original.
+    nonisolated static func usualFolder(for original: URL, isTesting: Bool = isTesting) -> URL {
+        isTesting ? original.deletingLastPathComponent() : .downloadsDirectory
     }
 }
 
@@ -81,23 +89,13 @@ public struct SaveRow: View {
     private let usual: String
 
     /// `usual` is the location without a selected folder, such as "in Music".
-    public init(_ once: Binding<SavedFolder?>, usual: String) {
+    public init(_ once: Binding<SavedFolder?>, usual: String = "in Downloads") {
         _once = once
         self.usual = usual
     }
 
-    public init(_ job: FileJob, usual: String) {
-        self.init(Binding { job.folderOnce } set: { job.folderOnce = $0 }, usual: usual)
-    }
-
-    /// For tools that save in the folder of the original.
-    public init(_ job: FileJob, originals: [URL]) { self.init(job, usual: Self.place(of: originals)) }
-
-    /// The name of the folder where the new files go, such as "in Desktop".
-    public static func place(of originals: [URL]) -> String {
-        let folders = Set(originals.map { PastedImage.outputFolder(for: $0).standardizedFileURL.path })
-        guard folders.count == 1, let folder = folders.first else { return "in the folder of each original" }
-        return "in \(FileManager.default.displayName(atPath: folder))"
+    public init(_ job: FileJob) {
+        self.init(Binding { job.folderOnce } set: { job.folderOnce = $0 })
     }
 
     public var body: some View {
@@ -137,7 +135,7 @@ public struct SaveLocationSetting: View {
             }
         } label: {
             Text("Save to")
-            Text(location.folder?.name ?? "Same folder as the original. Recordings go to Music or Movies, QR codes to Downloads.")
+            Text(location.folder?.name ?? "Downloads. Recordings go to Music or Movies.")
         }
     }
 

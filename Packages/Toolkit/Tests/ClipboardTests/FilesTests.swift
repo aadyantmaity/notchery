@@ -89,6 +89,37 @@ import Testing
         #expect(board.reads == 0)
     }
 
+    /// The app saves nothing until the user turns the history on. Then it stays on.
+    @Test func theHistoryCanStartOff() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "notch-off-\(UUID().uuidString)"), board = FakeBoard()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = HistoryFiles(folder: folder, startsPaused: true)
+        let history = ClipboardHistory(files: files, store: ClipboardStore(), board: board)
+        await history.load()
+        #expect(history.isOff)
+        board.put("one")
+        history.check()
+        #expect(board.reads == 0)
+        history.change { $0.isPaused = false }
+        #expect(!history.isOff)
+        files.flush()
+        #expect(try await !HistoryFiles(folder: folder, startsPaused: true).load().settings.isPaused)
+    }
+
+    /// An update from a version where the history started on.
+    @Test func theHistoryOfAnEarlierVersionStaysOn() async throws {
+        let rig = await Rig()
+        await rig.copy("one")
+        await rig.history.settle()
+        let folder = rig.items.deletingLastPathComponent(), settings = folder.appending(path: "settings.json")
+        try? FileManager.default.removeItem(at: settings)
+        let first = try await HistoryFiles(folder: folder, startsPaused: true).load()
+        #expect(first.items.count == 1 && !first.settings.isPaused)
+        for file in try FileManager.default.contentsOfDirectory(at: rig.items, includingPropertiesForKeys: nil) { try FileManager.default.removeItem(at: file) }
+        let cleared = try await HistoryFiles(folder: folder, startsPaused: true).load()
+        #expect(cleared.items.isEmpty && !cleared.settings.isPaused)
+    }
+
     @Test func aFullDiskIsReportedAndTheItemDropped() async throws {
         let rig = await Rig()
         try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: rig.items.path)

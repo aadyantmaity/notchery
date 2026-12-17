@@ -15,7 +15,7 @@ import UniformTypeIdentifiers
             try Data("original".utf8).write(to: original)
             let made = try await withThrowingTaskGroup(of: (Int, URL).self) { group in
                 for index in 0..<200 {
-                    group.addTask { (index, try await FileJobContext().write(nextTo: original) { try Data("\(index)".utf8).write(to: $0) }) }
+                    group.addTask { (index, try await FileJobContext().write(from: original) { try Data("\(index)".utf8).write(to: $0) }) }
                 }
                 return try await group.reduce(into: [(Int, URL)]()) { $0.append($1) }
             }
@@ -31,7 +31,7 @@ import UniformTypeIdentifiers
         let place = try folder()
         let long = place.appending(path: String(repeating: "n", count: 251) + ".jpg")
         try Data().write(to: long)
-        let short = try await FileJobContext().write(nextTo: long, suffix: "small") { try Data().write(to: $0) }
+        let short = try await FileJobContext().write(from: long, suffix: "small") { try Data().write(to: $0) }
         #expect(short.lastPathComponent.hasSuffix("n small.jpg"))
         let locked = place.appending(path: "locked")
         try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
@@ -39,12 +39,12 @@ import UniformTypeIdentifiers
         try Data().write(to: file)
         try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: locked.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: locked.path) }
-        await #expect(throws: (any Error).self) { try await FileJobContext().write(nextTo: file, suffix: "x") { try Data("a".utf8).write(to: $0) } }
+        await #expect(throws: (any Error).self) { try await FileJobContext().write(from: file, suffix: "x") { try Data("a".utf8).write(to: $0) } }
         #expect(try FileManager.default.contentsOfDirectory(atPath: locked.path) == ["a.jpg"])
         // A link that points nowhere also has the name.
         let link = place.appending(path: "b x.jpg")
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: place.appending(path: "missing"))
-        let made = try await FileJobContext().write(nextTo: place.appending(path: "b.jpg"), suffix: "x") { try Data("a".utf8).write(to: $0) }
+        let made = try await FileJobContext().write(from: place.appending(path: "b.jpg"), suffix: "x") { try Data("a".utf8).write(to: $0) }
         #expect(made.lastPathComponent == "b x 2.jpg")
     }
 

@@ -60,7 +60,7 @@ enum VideoConverter {
         guard facts.hasVideo else { throw Problem("This file has no video in it.") }
         let ext = settings.container.rawValue
         let isSameKind = source.pathExtension.lowercased() == ext
-        return try await context.write(nextTo: source, suffix: isSameKind ? "converted" : "", extension: ext) { target in
+        return try await context.write(from: source, suffix: isSameKind ? "converted" : "", extension: ext) { target in
             if copiesVideo(facts, settings), settings.container == .mov || facts.audioFitsMP4 {
                 do {
                     try await Export.run(asset, preset: AVAssetExportPresetPassthrough, as: settings.container.fileType, to: target, context: context)

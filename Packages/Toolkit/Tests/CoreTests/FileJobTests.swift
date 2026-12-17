@@ -15,7 +15,7 @@ import Testing
         let context = FileJobContext()
         var made: [URL] = []
         for text in ["one", "two"] {
-            made.append(try await context.write(nextTo: file) { try Data(text.utf8).write(to: $0) })
+            made.append(try await context.write(from: file) { try Data(text.utf8).write(to: $0) })
         }
         #expect(made.map(\.lastPathComponent) == ["Photo 2.jpg", "Photo 3.jpg"])
         #expect(try String(contentsOf: file, encoding: .utf8) == "original")
@@ -23,14 +23,14 @@ import Testing
     }
 
     @Test func suffixAndExtension() async throws {
-        let made = try await FileJobContext().write(nextTo: original(), suffix: "small", extension: "png") { try Data().write(to: $0) }
+        let made = try await FileJobContext().write(from: original(), suffix: "small", extension: "png") { try Data().write(to: $0) }
         #expect(made.lastPathComponent == "Photo small.png")
     }
 
     @Test func failureLeavesNothingBehind() async throws {
         let file = try original()
         await #expect(throws: Problem.self) {
-            try await FileJobContext().write(nextTo: file, suffix: "x") { url in
+            try await FileJobContext().write(from: file, suffix: "x") { url in
                 try Data("half".utf8).write(to: url)
                 throw CocoaError(.fileWriteOutOfSpace)
             }
@@ -125,7 +125,6 @@ import Testing
         #expect(file.pathExtension == "png" && PastedImage.contains(file))
         #expect(try Data(contentsOf: file) == png)
         #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int == 0o600)
-        #expect(PastedImage.outputFolder(for: file) == .downloadsDirectory)
         Pasteboard.refresh(store, from: board, force: true)
         #expect(store.current.files == [file])
     }
@@ -150,7 +149,6 @@ import Testing
         #expect(FileDropArea.pasteable(input, types: [.pdf], current: []) == [document])
         #expect(FileDropArea.pasteable(input, types: [.image], current: [photo]).isEmpty)
         #expect(FileDropArea.pasteable(.text("a.png"), types: [], current: []).isEmpty)
-        #expect(PastedImage.outputFolder(for: photo).path == "/tmp")
     }
 
     @Test func theNewestAreaGetsThePaste() {

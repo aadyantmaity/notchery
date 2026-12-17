@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKey: HotKey?
     private var rearranging: Task<Void, Never>?
     private lazy var permissions = PermissionSetup(
-        PermissionSetup.ordered(Modules.all.flatMap { $0.permissions } + [FolderPermission.permission]))
+        PermissionSetup.ordered(Modules.all.flatMap { $0.permissions } + (AppSandbox.isOn ? [] : [FolderPermission.permission])))
     private lazy var loginItem = LoginItem()
     private lazy var settings = SettingsWindow { [unowned self] in
         let sections = Modules.all.compactMap { module in
@@ -25,6 +25,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        guard Main.otherCopy != nil else { return start() }
+        // macOS tells the first copy to continue only after this function returns. Thus this must not wait here.
+        Task {
+            if await AppReopener.waitForEnd(isRunning: { Main.otherCopy != nil }) { start() } else { exit(0) }
+        }
+    }
+
+    private var hasStarted = false
+
+    private func start() {
+        hasStarted = true
         PastedImage.removeAll()
         NSApp.mainMenu = makeMainMenu()
         context.notch.openHandler = { [weak self] id, input in self?.open(toolID: id, input: input) }
@@ -42,13 +53,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        // Before the start, the files belong to the first copy.
+        guard hasStarted else { return }
         Modules.all.forEach { $0.stop() }
         PastedImage.removeAll()
     }
 
     /// The user opens the app again while it runs.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        showSettings()
+        if hasStarted { showSettings() }
         return false
     }
 

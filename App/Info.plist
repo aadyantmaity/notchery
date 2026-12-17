@@ -9,14 +9,16 @@
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-	<key>CFBundleShortVersionString</key><string>1.1</string>
-	<key>CFBundleVersion</key><string>4</string>
+	<key>CFBundleShortVersionString</key><string>1.2</string>
+	<key>CFBundleVersion</key><string>5</string>
 	<key>LSMinimumSystemVersion</key><string>26.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+	<key>ITSAppUsesNonExemptEncryption</key><false/>
 	<key>LSUIElement</key><true/>
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSMicrophoneUsageDescription</key><string>Used only while you record your voice, or a screen recording with the microphone turned on. Recordings stay on this Mac.</string>
-	<key>NSDesktopFolderUsageDescription</key><string>Used to save new files next to the originals on your Desktop.</string>
-	<key>NSDocumentsFolderUsageDescription</key><string>Used to save new files next to the originals in Documents.</string>
-	<key>NSDownloadsFolderUsageDescription</key><string>Used to save new files next to the originals in Downloads, and to save QR codes and pasted images there.</string>
+	<key>NSDesktopFolderUsageDescription</key><string>Used to open and save the files you choose on your Desktop.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>Used to open and save the files you choose in Documents.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>Used to save new files in Downloads.</string>
 </dict>
 </plist>

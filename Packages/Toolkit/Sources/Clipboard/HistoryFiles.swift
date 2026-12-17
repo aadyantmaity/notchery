@@ -35,9 +35,12 @@ final class HistoryFiles: Sendable {
 
     let folder: URL
     private let settingsFile: URL
+    private let startsPaused: Bool
     private let queue = DispatchQueue(label: "io.github.aadyantmaity.notchery.clipboard", qos: .utility)
 
-    init(folder: URL) {
+    /// `startsPaused` is for a new user. It has no effect after the user changes a setting.
+    init(folder: URL, startsPaused: Bool = false) {
+        self.startsPaused = startsPaused
         self.folder = folder.appending(path: "items", directoryHint: .isDirectory)
         settingsFile = folder.appending(path: "settings.json")
     }
@@ -96,6 +99,12 @@ final class HistoryFiles: Sendable {
             try? FileManager.default.removeItem(at: folder.appending(path: name))
         }
         loaded.items = HistoryRules.sorted(loaded.items)
+        if startsPaused, !FileManager.default.fileExists(atPath: settingsFile.path) {
+            // Saved items show that the user had the history on in an earlier version. Then it stays on, also after the user
+            // clears it.
+            loaded.settings.isPaused = keep.isEmpty
+            if !keep.isEmpty { try? ToolkitPaths.writePrivately(JSONEncoder().encode(loaded.settings), to: settingsFile) }
+        }
         return loaded
     }
 

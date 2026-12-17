@@ -39,7 +39,7 @@ struct TrimView: View {
                     }
                     .padding(.leading, 6)
                     .disabled(job.isRunning)
-                    SaveRow(job, originals: [file]).disabled(job.isRunning)
+                    SaveRow(job).disabled(job.isRunning)
                 } else if problem == nil {
                     StatusLine("Reading \(file.lastPathComponent)")
                 }

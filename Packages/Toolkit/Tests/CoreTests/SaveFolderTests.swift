@@ -20,7 +20,7 @@ import Testing
     private func settings() -> UserDefaults { UserDefaults(suiteName: "notch-test-\(UUID().uuidString)")! }
 
     private func run(_ job: FileJob, on file: URL) async -> FileJob.State {
-        job.run { [try await $0.write(nextTo: file, suffix: "new") { try Data("new".utf8).write(to: $0) }] }
+        job.run { [try await $0.write(from: file, suffix: "new") { try Data("new".utf8).write(to: $0) }] }
         while job.isRunning { try? await Task.sleep(for: .milliseconds(5)) }
         return job.state
     }
@@ -29,7 +29,7 @@ import Testing
         if case .finished(let files) = state { files.first?.deletingLastPathComponent().lastPathComponent } else { nil }
     }
 
-    @Test func usesTheOriginalThenTheDefaultThenTheOneTimeFolder() async throws {
+    @Test func usesTheUsualThenTheDefaultThenTheOneTimeFolder() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let file = try original()
         let location = SaveLocation(defaults: settings())
@@ -92,12 +92,10 @@ import Testing
         #expect(throws: (any Error).self) { try saved.resolved() }
     }
 
-    @Test func namesTheFolderOfTheOriginals() {
-        let (a, b) = (root.appending(path: "Trip/a.mov"), root.appending(path: "Trip/b.mov"))
-        #expect(SaveRow.place(of: [a]) == "in Trip")
-        #expect(SaveRow.place(of: [a, b]) == "in Trip")
-        #expect(SaveRow.place(of: [a, root.appending(path: "Other/c.mov")]) == "in the folder of each original")
-        #expect(SaveRow.place(of: [PastedImage.folder.appending(path: "x.png")]) == "in Downloads")
+    @Test func newFilesGoToDownloads() {
+        let photo = URL(filePath: "/tmp/a.png")
+        #expect(SaveLocation.usualFolder(for: photo, isTesting: false) == .downloadsDirectory)
+        #expect(SaveLocation.usualFolder(for: photo).path == "/tmp", "tests must not write to Downloads")
     }
 
     @Test func tellsWhereFilesGo() throws {

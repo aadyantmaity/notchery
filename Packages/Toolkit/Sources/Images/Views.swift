@@ -181,7 +181,7 @@ private struct BatchPage<Options: View, Controls: View>: View {
             }
             .padding(.leading, 6)
             if !batch.items.isEmpty {
-                SaveRow(Binding { batch.folderOnce } set: { batch.folderOnce = $0 }, usual: SaveRow.place(of: batch.items.map(\.file)))
+                SaveRow(Binding { batch.folderOnce } set: { batch.folderOnce = $0 })
                 // Only the visible rows exist. Thus a list of 1,000 images is also fast.
                 LazyVStack(spacing: 2) {
                     ForEach(batch.items) { ImageRow(item: $0, batch: batch) }
