@@ -12,11 +12,18 @@ public enum ImagesModule: ToolModule {
                 makeView: { AnyView(ConvertView(files: $0.files)) }
             ),
             Tool(
-                id: "image-resizer", name: "Resize and crop images", summary: "Change size or shape", inputLabel: "Image",
-                symbol: "crop", category: .images,
+                id: "image-resizer", name: "Resize images", summary: "Change size or shape", inputLabel: "Image",
+                symbol: "arrow.up.left.and.arrow.down.right", category: .images,
                 keywords: ["photo", "picture", "scale", "smaller", "pixels", "dimensions", "square", "aspect ratio", "cut"],
                 match: { Suggestion.score($0, images: 0.9, mixed: 0.55) },
                 makeView: { AnyView(ResizeView(files: $0.files)) }
+            ),
+            Tool(
+                id: "image-cropper", name: "Crop image", summary: "Keep only a part", inputLabel: "Image",
+                symbol: "crop", category: .images,
+                keywords: ["photo", "picture", "cut", "trim", "square", "aspect ratio", "frame", "edges"], panel: .large,
+                match: { $0.files.count == 1 ? Suggestion.score($0, images: 0.88, mixed: 0) : 0 },
+                makeView: { AnyView(CropView(files: $0.files)) }
             ),
             Tool(
                 id: "image-compressor", name: "Compress images", summary: "Make files smaller", inputLabel: "Image",

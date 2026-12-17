@@ -23,7 +23,7 @@ struct TrimPlan: Equatable, Sendable {
 
     /// The information for the user before the cut, or nil if there is none.
     var note: String? {
-        if isMoved { return "Starts at \(MediaTime.exact(start)), the last keyframe before yours. Exact keeps your start, but encodes again." }
+        if isMoved { return "Fast starts a little earlier, at \(MediaTime.exact(start)). Choose Exact to start at your mark." }
         switch method {
         case .copy: return nil
         case .encodeVideo: return "The video is encoded again to start exactly there."

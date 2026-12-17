@@ -78,10 +78,12 @@ final class NotchModel {
 
     // MARK: Size
 
+    var panel: PanelSize { if case .tool(let tool, _) = route { tool.panel } else { .regular } }
+
     var visibleSize: CGSize { size(isOpen: isOpen) }
 
     func size(isOpen: Bool) -> CGSize {
-        isOpen ? geometry.openSize(contentHeight: contentHeight)
+        isOpen ? geometry.openSize(contentHeight: contentHeight, panel)
             : geometry.closedSize(showsActivity: context.notch.topActivity != nil)
     }
 

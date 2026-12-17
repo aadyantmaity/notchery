@@ -48,6 +48,13 @@ public enum ToolCategory: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// The size of the open panel. Most tools use the regular size.
+public enum PanelSize: Sendable {
+    case regular
+    /// For tools where the user works on a picture.
+    case large
+}
+
 public struct Tool: Identifiable, Sendable {
     public let id: String
     public let name: String
@@ -60,6 +67,7 @@ public struct Tool: Identifiable, Sendable {
     public let category: ToolCategory
     /// More words that find this tool in a search.
     public let keywords: [String]
+    public let panel: PanelSize
     /// 0 = not relevant, 1 = certain. This must be fast and have no side effects. It runs off the main thread.
     public let match: @Sendable (ToolInput) -> Double
     public let makeView: @MainActor @Sendable (ToolInput) -> AnyView
@@ -72,6 +80,7 @@ public struct Tool: Identifiable, Sendable {
         symbol: String,
         category: ToolCategory,
         keywords: [String] = [],
+        panel: PanelSize = .regular,
         match: @escaping @Sendable (ToolInput) -> Double = { _ in 0 },
         makeView: @escaping @MainActor @Sendable (ToolInput) -> AnyView
     ) {
@@ -82,6 +91,7 @@ public struct Tool: Identifiable, Sendable {
         self.symbol = symbol
         self.category = category
         self.keywords = keywords
+        self.panel = panel
         self.match = match
         self.makeView = makeView
     }

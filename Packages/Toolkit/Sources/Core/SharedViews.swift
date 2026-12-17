@@ -418,15 +418,7 @@ public struct FileDropArea: View {
         panel.allowsMultipleSelection = allowsMultiple
         panel.canChooseDirectories = false
         panel.allowedContentTypes = types
-        context.notch.hold("open-panel")
-        NSApp.activate()
-        panel.level = .modalPanel
-        panel.begin { response in
-            MainActor.assumeIsolated {
-                context.notch.release("open-panel")
-                if response == .OK { deliver(panel.urls) }
-            }
-        }
+        context.notch.show(panel) { deliver($0) }
     }
 }
 
@@ -509,6 +501,12 @@ public struct FileJobStatus: View {
         self.title = title
     }
 
+    static func savedText(_ files: [URL]) -> String {
+        let folders = Set(files.map { $0.deletingLastPathComponent().path })
+        guard folders.count == 1, let folder = folders.first else { return "Saved" }
+        return "Saved in \(FileManager.default.displayName(atPath: folder))"
+    }
+
     public var body: some View {
         switch job.state {
         case .idle: EmptyView()
@@ -516,7 +514,7 @@ public struct FileJobStatus: View {
             FileRow(name: title, detail: progress.formatted(.percent.precision(.fractionLength(0))),
                     state: .running(progress: progress), actionTitle: "Cancel") { job.cancel() }
         case .finished(let files):
-            FileRow(name: files.count == 1 ? files[0].lastPathComponent : "\(files.count) files", detail: "Saved",
+            FileRow(name: files.count == 1 ? files[0].lastPathComponent : "\(files.count) files", detail: Self.savedText(files),
                     state: .done, actionTitle: "Show") { NSWorkspace.shared.activateFileViewerSelecting(files) }
         case .failed(let message):
             FileRow(name: title, detail: message, state: .failed, actionTitle: "Dismiss") { job.reset() }

@@ -2,7 +2,7 @@
 
 # Notchery
 
-**30 small tools in the notch of your Mac.** Move the pointer to the notch, choose a tool, and continue with your work.
+**31 small tools in the notch of your Mac.** Move the pointer to the notch, choose a tool, and continue with your work.
 
 Everything stays on your Mac. There is no account, no tracking and no internet connection. Notchery is free.
 
@@ -12,7 +12,8 @@ For Macs with Apple silicon (M1 or later) and macOS 26 or later. Your Mac does n
 
 | | |
 |---|---|
-| ![The home view with a search field and six categories](docs/home.png) | ![The image converter with two images](docs/images.png) |
+| ![The trim tool with a video and two yellow handles](docs/trim.png) | ![The crop tool with a box on a picture](docs/crop.png) |
+| ![The home view with a search field and six categories](docs/home.png) | ![The image converter with an image](docs/images.png) |
 | ![The JSON formatter with a formatted example](docs/json.png) | ![The unit converter shows that 26.2 miles are 42.1648128 kilometers](docs/units.png) |
 
 ## What you can do
@@ -21,12 +22,13 @@ For Macs with Apple silicon (M1 or later) and macOS 26 or later. Your Mac does n
 |---|---|
 | **Clipboard** | Find, pin and use again what you copied |
 | **Everyday** | Calculator, unit converter, days between dates, word counter, coin flip and dice, QR codes, passwords, random strings, placeholder text, example people |
-| **Images** | Convert between JPG, PNG, HEIC and WebP, resize and crop, compress, remove the location |
+| **Images** | Convert between JPG, PNG, HEIC and WebP, crop with the mouse, resize, compress, remove the location |
 | **PDFs** | Merge, split, compress, rotate, add page numbers |
-| **Media** | Convert video, get an MP3 from a video, trim, record your voice, record your screen |
+| **Media** | Convert video, get an MP3 from a video, trim video and sound, record your voice, record your screen |
 | **Code** | JSON formatter, JSON to CSV, YAML to JSON, SQL formatter, text comparison, regex tester |
 
-Your original files never change. Notchery always saves a new file.
+Your original files never change. Notchery always saves a new file. You can choose the folder for new files in Settings,
+or in the tool.
 
 ## Install
 

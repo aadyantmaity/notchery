@@ -22,9 +22,10 @@ struct QRCodeView: View {
                         .accessibilityLabel("QR code preview")
                 }
             }
+            if code != nil { SaveRow(job, usual: "in Downloads").disabled(job.isRunning) }
             FileJobStatus(job, title: "Saving QR code")
         } footer: {
-            if let problem, !input.isEmpty { StatusLine(problem, .failed) } else { StatusLine(code == nil ? "Type text or a link" : "Saves to Downloads") }
+            if let problem, !input.isEmpty { StatusLine(problem, .failed) } else { StatusLine(code == nil ? "Type text or a link" : "Ready to save") }
             Button("Save SVG") { save(.svg) }.buttonStyle(.notchSecondary).disabled(code == nil || job.isRunning)
             Button("Save PNG") { save(.png) }.buttonStyle(.notchPrimary).disabled(code == nil || job.isRunning)
         }
@@ -48,8 +49,9 @@ struct QRCodeView: View {
     private func save(_ format: QRCode.Format) {
         guard let code else { return }
         job.run { context in
-            let downloads = try FileManager.default.url(for: .downloadsDirectory, in: .userDomainMask, appropriateFor: nil, create: false)
-            return [try await context.write(in: downloads, name: "QR code", extension: format.rawValue) { try code.write(format, to: $0) }]
+            let folder = try context.folder?.resolved()
+                ?? FileManager.default.url(for: .downloadsDirectory, in: .userDomainMask, appropriateFor: nil, create: false)
+            return [try await context.write(in: folder, name: "QR code", extension: format.rawValue) { try code.write(format, to: $0) }]
         }
     }
 }

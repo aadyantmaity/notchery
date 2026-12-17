@@ -227,7 +227,7 @@ private let texts: [String] = [
             stage.board.clearContents(); stage.board.setString("copy \(number) " + texts[number % texts.count], forType: .string); stage.history.check(); try await stage.wait(10)
         }
         say("tools \(stage.tools.count), history \(stage.history.items.count), start footprint \(footprintMB()) MB, threads \(threadCount())")
-        #expect(stage.tools.count == 30)
+        #expect(stage.tools.count == 31)
         dog.start()
         var typed = 0, opened = 0, highest: CGFloat = 0, sizes: [String] = []
         for round in 0..<rounds {

@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Observation
 
 // MARK: Clipboard
@@ -86,6 +86,27 @@ public final class NotchStore {
 
     public func hold(_ reason: String) { holds.insert(reason) }
     public func release(_ reason: String) { holds.remove(reason) }
+
+    public static let dialog = "dialog"
+    /// The user drags an item in a tool. The pointer can go out of the panel during the drag.
+    public static let drag = "drag"
+    /// The app that was in front before the dialog. The panel gives the keyboard back to it.
+    @ObservationIgnored public var appBeforeDialog: NSRunningApplication?
+
+    /// Shows a file dialog. The panel stays open during the dialog and after it. `onURLs` runs only after a selection.
+    public func show(_ panel: NSOpenPanel, onURLs: @escaping ([URL]) -> Void) {
+        let front = NSWorkspace.shared.frontmostApplication
+        if front != .current { appBeforeDialog = front }
+        hold(Self.dialog)
+        NSApp.activate()
+        panel.level = .modalPanel
+        panel.begin { response in
+            MainActor.assumeIsolated {
+                self.release(Self.dialog)
+                if response == .OK { onURLs(panel.urls) }
+            }
+        }
+    }
 
     /// Opens the panel, and opens a tool if there is an id. Use this only after an action of the user.
     public func open(toolID: String? = nil, input: ToolInput = .none) { openHandler?(toolID, input) }

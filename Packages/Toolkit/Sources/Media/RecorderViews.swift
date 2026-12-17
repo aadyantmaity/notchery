@@ -10,6 +10,7 @@ private struct RecorderPage<Setup: View, Actions: View>: View {
     let hint: String
     @ViewBuilder let setup: Setup
     @ViewBuilder let actions: Actions
+    @ViewState private var recorderFolder = RecorderFolder.shared
 
     var body: some View {
         ToolPage(title) {
@@ -17,6 +18,7 @@ private struct RecorderPage<Setup: View, Actions: View>: View {
                 RecordingRow(recorder: recorder)
             } else {
                 setup
+                SaveRow(Binding { recorderFolder.once } set: { recorderFolder.once = $0 }, usual: "in \(kind == .voice ? "Music" : "Movies")")
                 outcome
             }
         } footer: {
@@ -101,7 +103,7 @@ struct VoiceRecorderView: View {
     let recorder: Recorder
 
     var body: some View {
-        RecorderPage(title: "Voice recorder", kind: .voice, recorder: recorder, hint: "Saves an M4A in Music") {
+        RecorderPage(title: "Voice recorder", kind: .voice, recorder: recorder, hint: "Makes an M4A file") {
             EmptyView()
         } actions: {
             Button("Record", systemImage: "record.circle") {
@@ -113,11 +115,20 @@ struct VoiceRecorderView: View {
     }
 }
 
+/// The folder for only the next recording.
+@MainActor @Observable
+private final class RecorderFolder {
+    static let shared = RecorderFolder()
+    var once: SavedFolder?
+}
+
 /// Keeps the panel open while macOS asks for the permission. Thus the app gets the answer.
 @MainActor
 private func record(_ kind: RecordingKind, _ source: any CaptureSource, with recorder: Recorder, _ notch: NotchStore) async {
     notch.hold("recording")
-    await recorder.start(kind, from: source)
+    let chosen = RecorderFolder.shared.once ?? SaveLocation.shared.folder
+    RecorderFolder.shared.once = nil
+    await recorder.start(kind, from: source, chosen: chosen)
     notch.release("recording")
 }
 
@@ -134,7 +145,7 @@ struct ScreenRecorderView: View {
     @ViewState private var picker = AreaPicker()
 
     var body: some View {
-        RecorderPage(title: "Screen recorder", kind: .screen, recorder: recorder, hint: "Saves a MOV in Movies") {
+        RecorderPage(title: "Screen recorder", kind: .screen, recorder: recorder, hint: "Makes a MOV file") {
             HStack(spacing: 8) {
                 SegmentedChoice("What to record", selection: $mode, options: [(.display, "Screen"), (.window, "Window"), (.area, "Area")])
                 Spacer(minLength: 0)

@@ -29,6 +29,8 @@ final class NotchController {
     private var hasTyped = false
     private var isKeyboardOnly = false
     private var isFileDragInside = false
+    /// The dialogs and drags in progress.
+    private var interactions: Set<String> = []
     /// Keys that the user types before the search field has focus.
     private var waitingKeys: [NSEvent] = []
 
@@ -143,6 +145,7 @@ final class NotchController {
             panel.orderOut(nil)
             panel.orderFrontRegardless()
         }
+        returnToAppBeforeDialog()
         shrinking = after(Self.closeAnimation) { $0.applyFrame() }
         forgetSoon()
     }
@@ -346,6 +349,9 @@ final class NotchController {
             applyFrame()
         } else if panel.contentView != nil {
             shrinking?.cancel()
+            // One side can become larger when the other becomes smaller.
+            let both = panel.frame.union(window)
+            if panel.frame != both { panel.setFrame(both, display: true) }
             shrinking = after(Self.closeAnimation) { $0.applyFrame() }
         }
     }
@@ -354,11 +360,31 @@ final class NotchController {
         withObservationTracking { _ = model.context.notch.holds } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self, !self.observers.isEmpty else { return }
+                let ended = self.interactions
+                self.interactions = self.model.context.notch.holds.intersection([NotchStore.dialog, NotchStore.drag])
+                if !ended.subtracting(self.interactions).isEmpty { self.stayOpen(hadDialog: ended.contains(NotchStore.dialog)) }
                 self.updateEscape()
                 if self.model.isOpen, !self.isPointerInside { self.closeSoon() }
                 self.watchHolds()
             }
         }
+    }
+
+    /// The pointer can be far from the notch after a dialog or a drag. The user is not done, thus the panel stays open
+    /// until the pointer comes and goes, or until a click in a different app.
+    private func stayOpen(hadDialog: Bool) {
+        guard model.isOpen, hadDialog || !isPointerInside else { return }
+        if !isPointerInside { isKeyboardOnly = true }
+        // The panel gets a message about a click in a different app only when it has the keyboard.
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    /// The dialog made this app active. Without this, the keyboard would go to no app.
+    private func returnToAppBeforeDialog() {
+        guard let app = model.context.notch.appBeforeDialog else { return }
+        model.context.notch.appBeforeDialog = nil
+        let hasOtherWindow = NSApp.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) }
+        if NSWorkspace.shared.frontmostApplication == .current, !hasOtherWindow { app.activate() }
     }
 
     private func after(_ delay: Duration, _ action: @escaping @MainActor (NotchController) -> Void) -> Task<Void, Never> {

@@ -73,7 +73,7 @@ private func bomb(_ side: Int) -> Data {
     try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: scratch.url.path)
     let text = await message(file, .convert(.jpg))
     try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: scratch.url.path)
-    #expect(text == "This folder is read-only. Move the original to another folder.")
+    #expect(text == "This folder is read-only. Choose another folder to save in.")
 }
 
 // MARK: SVG
@@ -325,9 +325,10 @@ func circularSVGsAreRefused(body: String) {
 @Test func onlyImagesAreSuggested() {
     func scores(_ input: ToolInput) -> [Double] { ImagesModule.tools.map { $0.match(input) } }
     func files(_ names: String...) -> ToolInput { .files(names.map { URL(filePath: "/nowhere/\($0)") }) }
-    #expect(scores(files("a.HEIC", "b.jpg", "c.svg")) == [0.95, 0.9, 0.85])
-    #expect(scores(files("a.png", "b.pdf")) == [0.6, 0.55, 0.5])
-    for input in [files("a.pdf"), files("png"), files(), .text("photo.png"), .none] { #expect(scores(input) == [0, 0, 0]) }
+    #expect(scores(files("a.HEIC", "b.jpg", "c.svg")) == [0.95, 0.9, 0, 0.85], "the crop tool uses one image")
+    #expect(scores(files("a.jpg")) == [0.95, 0.9, 0.88, 0.85])
+    #expect(scores(files("a.png", "b.pdf")) == [0.6, 0.55, 0, 0.5])
+    for input in [files("a.pdf"), files("png"), files(), .text("photo.png"), .none] { #expect(scores(input) == [0, 0, 0, 0]) }
     #expect(ToolRegistry(tools: ImagesModule.tools).suggestions(for: files("a.webp")).first?.id == "image-converter")
     let many = ToolInput.files((0..<20_000).map { URL(filePath: "/nowhere/\($0).png") })
     #expect(ContinuousClock().measure { _ = scores(many) } < .seconds(1))
@@ -362,7 +363,7 @@ func circularSVGsAreRefused(body: String) {
     }
     #expect(width("Image converter", ConvertView.choice(.constant(.jpg))) <= 336)
     #expect(width("Compress", CompressView.choice(.constant(.smaller))) <= 336)
-    for mode in ResizeView.Mode.allCases { #expect(width("Resize and crop", ResizeView(files: [], mode: mode).fields) <= 336, "\(mode)") }
+    for mode in ResizeView.Mode.allCases { #expect(width("Resize images", ResizeView(files: [], mode: mode).fields) <= 336, "\(mode)") }
 }
 
 /// The results show in groups, and no image can be missing at the end.

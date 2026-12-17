@@ -15,6 +15,9 @@ public final class FileJob {
     }
 
     public private(set) var state: State = .idle
+    /// The folder for only the next work. It has priority over the default folder.
+    public var folderOnce: SavedFolder?
+    @ObservationIgnored private let location: SaveLocation
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var runID = 0
 
@@ -24,7 +27,7 @@ public final class FileJob {
     /// The time when the last work ended.
     public private(set) static var lastEnd: ContinuousClock.Instant?
 
-    public init() {}
+    public init(location: SaveLocation = .shared) { self.location = location }
 
     isolated deinit {
         task?.cancel()
@@ -41,7 +44,9 @@ public final class FileJob {
         let id = runID
         state = .running(progress: 0)
         Self.active.insert(ObjectIdentifier(self))
-        let context = FileJobContext { [weak self] progress in
+        let folder = folderOnce ?? location.folder
+        folderOnce = nil
+        let context = FileJobContext(folder: folder) { [weak self] progress in
             Task { @MainActor in self?.report(progress, id: id) }
         }
         task = Task.detached { [weak self] in
@@ -84,8 +89,13 @@ public final class FileJob {
 public struct FileJobContext: Sendable {
     private let onProgress: @Sendable (Double) -> Void
     private let lastReported = LastProgress()
+    /// The folder that the user selected. Nil is the usual location.
+    public let folder: SavedFolder?
 
-    public init(onProgress: @escaping @Sendable (Double) -> Void = { _ in }) { self.onProgress = onProgress }
+    public init(folder: SavedFolder? = nil, onProgress: @escaping @Sendable (Double) -> Void = { _ in }) {
+        self.folder = folder
+        self.onProgress = onProgress
+    }
 
     /// A value from 0 to 1. Frequent calls use little processor time.
     public func report(_ progress: Double) {
@@ -95,6 +105,7 @@ public struct FileJobContext: Sendable {
     public func checkCancelled() throws { try Task.checkCancellation() }
 
     /// Makes a new file adjacent to `original`, such as "Photo compressed.jpg". For a pasted image, it uses Downloads.
+    /// If the user selected a folder, the file goes there.
     /// `body` writes to a temporary file. This moves the file to its final location only if `body` is successful.
     /// It never replaces a file. If the name is in use, it adds a number to the name.
     public func write(
@@ -106,7 +117,7 @@ public struct FileJobContext: Sendable {
         var stem = original.deletingPathExtension().lastPathComponent
         while stem.utf8.count > max(space, 1), stem.count > 1 { stem.removeLast() }
         return try await write(
-            in: PastedImage.outputFolder(for: original),
+            in: folder?.resolved() ?? PastedImage.outputFolder(for: original),
             name: suffix.isEmpty ? stem : "\(stem) \(suffix)",
             extension: ext ?? original.pathExtension,
             body: body

@@ -91,7 +91,7 @@ struct NotchView: View {
             ZStack(alignment: .top) {
                 shape.fill(surface)
                 OpenView(model: model, close: close)
-                    .frame(width: model.geometry.openWidth, height: model.geometry.maximumHeight, alignment: .top)
+                    .frame(width: model.geometry.largestSize(model.panel).width, height: model.geometry.largestSize(model.panel).height, alignment: .top)
                     // Rows go to their positions immediately. Only the panel around them moves.
                     .transaction { $0.animation = nil }
                     .animation(model.isOpen ? arriving : leaving) { $0.opacity(model.isOpen ? 1 : 0) }
@@ -141,7 +141,7 @@ struct NotchView: View {
             .init(color: .black, location: 0),
             .init(color: .black, location: (strip + 2) / canvas),
             .init(color: middle, location: (strip + 78) / canvas),
-            .init(color: bottom, location: model.geometry.maximumHeight / canvas),
+            .init(color: bottom, location: model.geometry.largestSize().height / canvas),
         ], startPoint: .top, endPoint: .bottom)
     }
 

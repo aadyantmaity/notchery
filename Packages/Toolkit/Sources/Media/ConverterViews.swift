@@ -36,6 +36,7 @@ struct VideoConverterView: View {
                     SegmentedChoice("Codec", selection: $settings.codec, options: VideoCodec.allCases.map { ($0, $0.title) })
                 }
                 .disabled(job.isRunning)
+                SaveRow(job, originals: files).disabled(job.isRunning)
                 FileJobStatus(job, title: files.count == 1 ? "Converting video" : "Converting \(files.count) videos")
             }
         } footer: {
@@ -55,7 +56,7 @@ struct VideoConverterView: View {
     }
 
     private var detail: String {
-        guard let facts, files.count == 1 else { return files.count == 1 ? "Video" : "Saved next to the originals" }
+        guard let facts, files.count == 1 else { return files.count == 1 ? "Video" : "Videos" }
         let rate = facts.frameRate.formatted(.number.precision(.fractionLength(0...2)))
         return "\(MediaTime.clock(Int(facts.duration))), \(Int(facts.size.width))×\(Int(facts.size.height)), \(rate) fps\(facts.isHDR ? ", HDR" : "")"
     }
@@ -65,7 +66,7 @@ struct VideoConverterView: View {
         guard let facts else { return "The originals stay as they are" }
         let expected = VideoConverter.expectedLosses(facts, settings)
         if !expected.isEmpty { return expected.joined(separator: " ") }
-        return VideoConverter.copiesVideo(facts, settings) ? "The picture is copied, so it looks exactly the same" : "The original stays as it is"
+        return VideoConverter.copiesVideo(facts, settings) ? "" : "The original stays as it is"
     }
 
     private func load() async {
@@ -122,6 +123,7 @@ struct MP3View: View {
                     Text("kbps").font(Style.caption).foregroundStyle(Style.textSecondary)
                 }
                 .disabled(job.isRunning)
+                SaveRow(job, originals: files).disabled(job.isRunning)
                 FileJobStatus(job, title: files.count == 1 ? "Making MP3" : "Making \(files.count) MP3s")
             }
         } footer: {
@@ -137,7 +139,7 @@ struct MP3View: View {
     }
 
     private var detail: String {
-        guard let duration, files.count == 1 else { return files.count == 1 ? "Sound" : "Saved next to the originals" }
+        guard let duration, files.count == 1 else { return files.count == 1 ? "Sound" : "Videos or sound" }
         let size = Int64(duration * Double(kilobits) * 125)
         return "\(MediaTime.clock(Int(duration))), about \(size.formatted(.byteCount(style: .file))) as MP3"
     }

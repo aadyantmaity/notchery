@@ -54,7 +54,7 @@ public enum MediaModule: ToolModule {
             Tool(
                 id: "trim-media", name: "Trim audio or video", summary: "Keep only a part", inputLabel: "Media",
                 symbol: "scissors", category: .media,
-                keywords: ["cut", "clip", "shorten", "crop", "split", "length", "mp3", "mp4"],
+                keywords: ["cut", "clip", "shorten", "crop", "split", "length", "mp3", "mp4"], panel: .large,
                 match: { MediaFiles.trimScore($0) },
                 makeView: { AnyView(TrimView(file: $0.files.first)) }
             ),

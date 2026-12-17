@@ -84,12 +84,15 @@ final class Recorder {
 
     // MARK: Start
 
+    /// This runs off the main thread, because a network disk can be slow.
+    @concurrent nonisolated private static func resolve(_ folder: SavedFolder?) async throws -> URL? { try folder?.resolved() }
+
     /// Does nothing if a recording is in progress.
-    func start(_ kind: RecordingKind, from source: any CaptureSource, in folder: URL? = nil) async {
+    /// `chosen` has priority over `folder`.
+    func start(_ kind: RecordingKind, from source: any CaptureSource, in folder: URL? = nil, chosen: SavedFolder? = nil) async {
         guard phase == .idle else { return }
         runID += 1
         let id = runID
-        let folder = folder ?? kind.folder
         outcomes[kind] = nil
         endNote = nil
         phase = .starting(kind)
@@ -98,6 +101,8 @@ final class Recorder {
             // The user cancelled while macOS asked for the permission.
             guard id == runID else { return }
             hasAudio = format.hasAudio
+            let folder = try await Self.resolve(chosen) ?? folder ?? kind.folder
+            guard id == runID else { return }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             if let free = freeSpace(folder), free < Self.minimumFreeSpace {
                 throw CaptureProblem(message: "The disk is almost full. Make some room before recording.")

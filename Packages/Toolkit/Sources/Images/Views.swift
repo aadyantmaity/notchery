@@ -78,7 +78,7 @@ struct ResizeView: View {
     private var isCropping: Bool { mode == .exact || shape != .original }
 
     var body: some View {
-        BatchPage("Resize and crop", button: "Resize", files: files, batch: batch,
+        BatchPage("Resize images", button: "Resize", files: files, batch: batch,
                   recipe: ImageRecipe(action: .resize(resizing), removesLocation: removesLocation),
                   removesLocation: $removesLocation, note: Self.note(mode, shape, hasAnimation: batch.hasAnimation)) {
             OptionRow("Size") {
@@ -181,6 +181,7 @@ private struct BatchPage<Options: View, Controls: View>: View {
             }
             .padding(.leading, 6)
             if !batch.items.isEmpty {
+                SaveRow(Binding { batch.folderOnce } set: { batch.folderOnce = $0 }, usual: SaveRow.place(of: batch.items.map(\.file)))
                 // Only the visible rows exist. Thus a list of 1,000 images is also fast.
                 LazyVStack(spacing: 2) {
                     ForEach(batch.items) { ImageRow(item: $0, batch: batch) }
@@ -189,7 +190,7 @@ private struct BatchPage<Options: View, Controls: View>: View {
         } controls: {
             controls
         } footer: {
-            StatusLine([batch.savedWhere, note].compactMap(\.self).joined(separator: " "))
+            if let note { StatusLine(note) }
         }
         .onAppear { batch.load(files) }
     }

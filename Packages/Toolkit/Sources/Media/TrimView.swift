@@ -6,7 +6,9 @@ struct TrimView: View {
     @ViewState var file: URL?
     @ViewState private var facts: MediaFacts?
     @ViewState private var asset: AVURLAsset?
-    @ViewState private var player = AVPlayer()
+    @ViewState private var playback = TrimPlayer()
+    @ViewState private var pictures: [CGImage?] = []
+    @ViewState private var levels: [Float] = []
     @ViewState private var start = ""
     @ViewState private var end = ""
     @ViewState private var isExact = false
@@ -17,16 +19,27 @@ struct TrimView: View {
     var body: some View {
         ToolPage("Trim audio or video") {
             if let file {
-                if facts != nil {
-                    PlayerView(player: player)
-                        .frame(height: facts?.hasVideo == true ? 130 : 44)
-                        .clipShape(.rect(cornerRadius: 12))
-                        .accessibilityLabel("Preview")
-                    HStack(spacing: 6) {
-                        TimeField(label: "Start", text: $start) { start = MediaTime.exact(player.currentTime().seconds) }
-                        TimeField(label: "End", text: $end) { end = MediaTime.exact(player.currentTime().seconds) }
+                if let facts {
+                    if facts.hasVideo {
+                        PlayerView(player: playback.player).frame(height: 190).clipShape(.rect(cornerRadius: 12)).accessibilityLabel("Preview")
+                    }
+                    HStack(spacing: 8) {
+                        Button(playback.isPlaying ? "Pause" : "Play", systemImage: playback.isPlaying ? "pause.fill" : "play.fill", action: play)
+                            .labelStyle(.iconOnly).buttonStyle(PlayButtonStyle())
+                        TrimStrip(duration: facts.duration, pictures: pictures, levels: levels, start: time($start), end: time($end),
+                                  position: playback.position) { playback.pause(); playback.seek($0) }
+                            // Sound has no picture. This view only stops the sound when the panel closes.
+                            .background { if !facts.hasVideo { PlayerView(player: playback.player).opacity(0.01).accessibilityHidden(true) } }
                     }
                     .disabled(job.isRunning)
+                    HStack(spacing: 8) {
+                        TimeField(label: "Start", text: $start)
+                        Text(length).font(Style.caption).foregroundStyle(Style.textSecondary).monospacedDigit().frame(maxWidth: .infinity)
+                        TimeField(label: "End", text: $end)
+                    }
+                    .padding(.leading, 6)
+                    .disabled(job.isRunning)
+                    SaveRow(job, originals: [file]).disabled(job.isRunning)
                 } else if problem == nil {
                     StatusLine("Reading \(file.lastPathComponent)")
                 }
@@ -43,25 +56,57 @@ struct TrimView: View {
         }
         .task(id: file) { await load() }
         .task(id: Request(start: start, end: end, isExact: isExact, isReady: facts != nil)) { await makePlan() }
-        .onDisappear { player.pause() }
+        .task(id: asset?.url) { await loadStrip() }
+        .onDisappear { playback.pause() }
     }
 
     private struct Request: Equatable { let start: String, end: String, isExact: Bool, isReady: Bool }
 
     @ViewBuilder private var footer: some View {
         if file == nil {
-            StatusLine("Play it, then mark the start and the end")
+            StatusLine("Drag the handles to choose the part to keep")
         } else {
-            if let problem { StatusLine(problem, .failed) } else { StatusLine(plan?.note ?? length) }
-            Button("Change") { file = nil }.buttonStyle(.notchSecondary).disabled(job.isRunning)
+            if let problem { StatusLine(problem, .failed) } else { StatusLine(plan?.note ?? "") }
+            Button("Change file") { file = nil }.buttonStyle(.notchSecondary).disabled(job.isRunning)
             Button("Trim", action: trim).buttonStyle(.notchPrimary).disabled(plan == nil || problem != nil || job.isRunning)
         }
     }
 
-    private var length: String { plan.map { "\(MediaTime.exact($0.end - $0.start)) long" } ?? "" }
+    private var length: String {
+        guard let from = MediaTime.parse(start), let to = MediaTime.parse(end), to > from else { return "" }
+        return "\(MediaTime.exact(to - from)) selected"
+    }
+
+    /// The strip uses seconds and the fields use text. The two always show the same time.
+    private func time(_ text: Binding<String>) -> Binding<Double> {
+        let duration = facts?.duration ?? 0
+        return Binding { min(MediaTime.parse(text.wrappedValue) ?? 0, duration) } set: { text.wrappedValue = MediaTime.exact($0) }
+    }
+
+    private func play() {
+        guard let from = MediaTime.parse(start), let to = MediaTime.parse(end), to > from else { return }
+        playback.toggle(from: from, to: min(to, facts?.duration ?? to))
+    }
+
+    private func loadStrip() async {
+        (pictures, levels) = ([], [])
+        guard let asset, let facts else { return }
+        if facts.hasVideo {
+            let shape = facts.size.height > 0 ? facts.size.width / facts.size.height : 1.6
+            let count = min(max(Int((430 / (TrimContents.pictureHeight * shape)).rounded(.up)), 5), 16)
+            pictures = Array(repeating: nil, count: count)
+            await TrimContents.pictures(asset, duration: facts.duration, count: count) { index, picture in
+                if !Task.isCancelled, pictures.indices.contains(index) { pictures[index] = picture }
+            }
+        } else {
+            let found = try? await TrimContents.levels(asset, duration: facts.duration, count: 110)
+            if !Task.isCancelled { levels = found ?? [] }
+        }
+    }
 
     private func load() async {
-        player.replaceCurrentItem(with: nil)
+        playback.pause()
+        playback.load(nil)
         (facts, asset, plan, problem) = (nil, nil, nil, nil)
         job.reset()
         guard let file else { return }
@@ -69,11 +114,11 @@ struct TrimView: View {
             let opened = try await MediaAsset.open(file)
             let loaded = try await MediaFacts.load(opened)
             guard !Task.isCancelled else { return }
-            player.replaceCurrentItem(with: AVPlayerItem(asset: opened))
+            playback.load(opened)
             start = MediaTime.exact(0)
             end = MediaTime.exact(loaded.duration)
-            asset = opened
             facts = loaded
+            asset = opened
         } catch {
             if !Task.isCancelled { problem = error.localizedDescription }
         }
@@ -81,8 +126,11 @@ struct TrimView: View {
 
     private func makePlan() async {
         guard let facts, let asset else { return }
-        plan = nil
+        // A drag changes the times continuously. The search for a keyframe waits for the end of it.
+        try? await Task.sleep(for: .milliseconds(120))
+        guard !Task.isCancelled else { return }
         guard let from = MediaTime.parse(start), let to = MediaTime.parse(end) else {
+            plan = nil
             problem = "Write times as minutes and seconds, such as 1:02.5."
             return
         }
@@ -92,51 +140,56 @@ struct TrimView: View {
             plan = made
             problem = nil
         } catch {
-            if !Task.isCancelled { problem = error.localizedDescription }
+            if !Task.isCancelled { (plan, problem) = (nil, error.localizedDescription) }
         }
     }
 
     private func trim() {
         guard let file, let from = MediaTime.parse(start), let to = MediaTime.parse(end) else { return }
-        player.pause()
+        playback.pause()
         let isExact = isExact
         job.run { context in [try await Trimmer.trim(file, start: from, end: to, exact: isExact, context: context)] }
     }
 }
 
-/// A time that the user types, with a button that gets it from the preview.
+/// A time that the user types.
 private struct TimeField: View {
     let label: String
     @Binding var text: String
-    let useCurrent: () -> Void
 
     var body: some View {
-        // The name is above the field. Thus the field has space for a time of more than one hour.
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(Style.caption).foregroundStyle(Style.textSecondary).padding(.leading, 6).accessibilityHidden(true)
-            HStack(spacing: 4) {
-                TextField(label, text: $text)
-                    .textFieldStyle(.plain)
-                    .font(Style.code)
-                    .foregroundStyle(Style.textPrimary)
-                    .padding(.horizontal, 8)
-                    .frame(height: 24)
-                    .fieldBox()
-                Button("Set", action: useCurrent).buttonStyle(.notchSecondary)
-                    .help("Use the time the preview is at")
-                    .accessibilityLabel("Set \(label.lowercased()) to where the preview is")
-            }
+        HStack(spacing: 6) {
+            Text(label).font(Style.caption).foregroundStyle(Style.textSecondary).accessibilityHidden(true)
+            TextField(label, text: $text)
+                .textFieldStyle(.plain)
+                .font(Style.code)
+                .foregroundStyle(Style.textPrimary)
+                .padding(.horizontal, 8)
+                .frame(width: 96, height: 24)
+                .fieldBox()
         }
     }
 }
 
-/// The system player with its usual controls.
+private struct PlayButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(Style.textPrimary)
+            .frame(width: 40, height: TrimStrip.height)
+            .background(Style.fillControl, in: .rect(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).fill(.white.opacity(configuration.isPressed ? 0.16 : 0)) }
+            .contentShape(.rect)
+    }
+}
+
+/// The picture of the player. The strip has the controls.
 private struct PlayerView: NSViewRepresentable {
     let player: AVPlayer
 
     func makeNSView(context: Context) -> QuietPlayerView {
         let view = QuietPlayerView()
-        view.controlsStyle = .inline
+        view.controlsStyle = .none
         view.player = player
         return view
     }

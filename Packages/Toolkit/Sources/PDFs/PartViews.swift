@@ -26,6 +26,7 @@ struct OneFileTool<Controls: View, Content: View, Footer: View>: View {
                     content(file, info)
                     if let warning = PDFFile.warning([info]) { StatusLine(warning) }
                 }
+                if file.info != nil { SaveRow(job, originals: [file.url]).disabled(job.isRunning) }
                 // An empty list means that the tool shows the result in its own way.
                 if job.state != .finished([]) { FileJobStatus(job, title: jobTitle) }
             } else {

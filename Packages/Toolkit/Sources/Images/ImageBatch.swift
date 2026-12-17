@@ -47,19 +47,20 @@ final class ImageBatch {
     /// Images that did not use `recipe` yet.
     func pending(_ recipe: ImageRecipe) -> [ImageItem] { items.filter { $0.needs(recipe) } }
 
-    func start(_ recipe: ImageRecipe) { for item in pending(recipe) { item.start(recipe) } }
+    func start(_ recipe: ImageRecipe) {
+        for item in pending(recipe) {
+            item.job.folderOnce = folderOnce
+            item.start(recipe)
+        }
+        folderOnce = nil
+    }
 
     func cancelAll() { for item in items where item.job.isRunning { item.job.cancel() } }
 
     func clear() { items.removeAll { !$0.job.isRunning } }
 
-    /// Tells the user where the new files go.
-    var savedWhere: String {
-        let pasted = items.count(where: \.isPasted)
-        if pasted == 0 { return "New files are saved next to the originals." }
-        return pasted == items.count ? "New files are saved in Downloads."
-            : "New files are saved next to the originals, or in Downloads for pasted images."
-    }
+    /// The folder for only the next start.
+    var folderOnce: SavedFolder?
 
     var hasAnimation: Bool { items.contains { $0.info?.isAnimated == true } }
 }
@@ -73,11 +74,8 @@ final class ImageItem: Identifiable {
     private(set) var outcome: ImageOutcome?
     private var lastRecipe: ImageRecipe?
 
-    let isPasted: Bool
-
     init(_ file: URL) {
         self.file = file
-        isPasted = PastedImage.contains(file)
     }
 
     func read() async -> Result<ImageInfo, any Error> {
@@ -173,6 +171,7 @@ extension ImageRecipe.Action {
         case .convert: "Converting"
         case .compress: "Compressing"
         case .resize: "Resizing"
+        case .crop: "Cropping"
         }
     }
 }

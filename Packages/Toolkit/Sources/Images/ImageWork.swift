@@ -22,6 +22,8 @@ struct ImageRecipe: Equatable, Sendable {
         case convert(ImageFormat)
         case compress(CompressionLevel)
         case resize(Resizing)
+        /// The part to keep, in pixels from the top left corner of the upright image.
+        case crop(CGRect)
     }
     var action: Action
     var removesLocation = false
@@ -71,6 +73,17 @@ enum ImageWork {
             }
             return try await save(file, info, recipe, plan: DrawingPlan(whole: info.size), as: info.kind.format ?? .png,
                                   suffix: "compressed", quality: level.quality, mustShrink: true, context)
+        case .crop(let wanted):
+            var plan = DrawingPlan(whole: info.size)
+            plan.crop = wanted.integral.intersection(plan.crop)
+            // The file can change after the user selected the part.
+            guard !plan.crop.isEmpty else { throw Problem("This part is not in the image. Choose it again.") }
+            plan.output = PixelSize(width: Int(plan.crop.width), height: Int(plan.crop.height))
+            guard plan.crops(info.size) else {
+                return ImageOutcome(result: .kept("This is the whole image. No new file was made."), originalSize: info.fileSize)
+            }
+            let format = info.kind.format ?? .png
+            return try await save(file, info, recipe, plan: plan, as: format, suffix: "cropped", quality: format.defaultQuality, context)
         case .resize(let resizing):
             var info = info
             if info.kind == .svg, let size = vectorSize(try SVGFile(file), for: resizing) { info.storedSize = size }

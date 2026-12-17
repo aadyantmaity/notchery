@@ -20,7 +20,7 @@ public struct Problem: Error, Equatable, LocalizedError {
                 return Problem("macOS does not let Notchery save in this folder. Allow it in Settings, under Permissions.")
             case (NSPOSIXErrorDomain, Int(EACCES)), (NSPOSIXErrorDomain, Int(EROFS)),
                  (NSCocoaErrorDomain, CocoaError.fileWriteNoPermission.rawValue), (NSCocoaErrorDomain, CocoaError.fileWriteVolumeReadOnly.rawValue):
-                return Problem("This folder is read-only. Move the original to another folder.")
+                return Problem("This folder is read-only. Choose another folder to save in.")
             case (NSPOSIXErrorDomain, Int(ENOSPC)), (NSCocoaErrorDomain, CocoaError.fileWriteOutOfSpace.rawValue):
                 return Problem("The disk is full. Free some space, then try again.")
             default: continue

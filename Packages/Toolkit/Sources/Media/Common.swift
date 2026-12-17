@@ -66,7 +66,7 @@ extension FileJobContext {
         var problems: [String] = []
         for (index, file) in files.enumerated() {
             try checkCancelled()
-            let part = FileJobContext { report((Double(index) + $0) / Double(files.count)) }
+            let part = FileJobContext(folder: folder) { report((Double(index) + $0) / Double(files.count)) }
             do {
                 made.append(try await convert(file, part))
             } catch {

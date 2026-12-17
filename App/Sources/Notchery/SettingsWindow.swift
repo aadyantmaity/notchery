@@ -63,6 +63,7 @@ struct SettingsView: View {
                 } minimumValueLabel: { Text("0 s") } maximumValueLabel: { Text("0.6 s") }
                 .accessibilityValue("\(preferences.hoverDelay.formatted(.number.precision(.fractionLength(2)))) seconds")
             }
+            Section("New files") { SaveLocationSetting() }
             PermissionsSection(setup: permissions)
             ForEach(sections.indices, id: \.self) { index in
                 Section(sections[index].title) { sections[index].view }

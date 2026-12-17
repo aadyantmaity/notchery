@@ -7,6 +7,6 @@ import Testing
     #expect(Set(ids).count == ids.count)
 }
 
-@Test func thereAreThreeTools() {
-    #expect(ImagesModule.tools.map(\.name) == ["Image converter", "Resize and crop images", "Compress images"])
+@Test func thereAreFourTools() {
+    #expect(ImagesModule.tools.map(\.name) == ["Image converter", "Resize images", "Crop image", "Compress images"])
 }

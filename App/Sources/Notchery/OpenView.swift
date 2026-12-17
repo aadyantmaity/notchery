@@ -22,7 +22,7 @@ struct OpenView: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .onChange(of: model.selectedID) { _, id in if let id { proxy.scrollTo(id) } }
             }
-            .frame(height: max(model.geometry.openSize(contentHeight: model.contentHeight).height - model.geometry.stripHeight, 0))
+            .frame(height: max(model.geometry.openSize(contentHeight: model.contentHeight, model.panel).height - model.geometry.stripHeight, 0))
         }
     }
 
@@ -56,7 +56,7 @@ struct OpenView: View {
                     .help("Back (⌘[)")
                 }
             }
-            .frame(maxWidth: model.geometry.besideNotch - 24, alignment: .leading)
+            .frame(maxWidth: model.geometry.besideNotch(model.panel) - 24, alignment: .leading)
             Spacer(minLength: 0)
             Button { close(); model.openSettings() } label: {
                 Image(systemName: "slider.horizontal.3").frame(width: 26, height: model.geometry.stripHeight).contentShape(.rect)

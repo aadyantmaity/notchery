@@ -155,6 +155,6 @@ import Testing
 
     @Test func listsEveryTool() {
         for category in ToolCategory.allCases { print("LIST", category.name, registry.tools(in: category).map(\.name)) }
-        #expect(registry.tools.count == 30)
+        #expect(registry.tools.count == 31)
     }
 }

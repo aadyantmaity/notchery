@@ -54,6 +54,7 @@ private let plain = NotchGeometry(
     @Test func heightFollowsContentUpToALimit() {
         #expect(notched.openSize(contentHeight: 100) == CGSize(width: 360, height: 132))
         #expect(notched.openSize(contentHeight: 5000).height == 300)
+        #expect(notched.openSize(contentHeight: 5000, .large) == CGSize(width: 520, height: 500))
     }
 
     @Test func fitsSmallScreens() {
@@ -279,6 +280,52 @@ private func screenIsLocked() -> Bool { (CGSessionCopyCurrentDictionary() as? [S
         #expect(model.isOpen)
         model.context.notch.release("test")
         try await wait(700)
+        #expect(!model.isOpen)
+    }
+
+    /// The user selected a file, and the pointer is still where the dialog was.
+    @Test func staysOpenAfterAFileDialog() async throws {
+        defer { controller.invalidate() }
+        move(to: onNotch)
+        try await wait(300)
+        model.context.notch.hold(NotchStore.dialog)
+        move(to: away)
+        try await wait(400)
+        model.context.notch.release(NotchStore.dialog)
+        try await wait(900)
+        #expect(model.isOpen)
+        // After the pointer comes back, the panel closes as usual.
+        move(to: onNotch)
+        try await wait(100)
+        move(to: away)
+        try await wait(700)
+        #expect(!model.isOpen)
+    }
+
+    /// The user lets go of a handle outside the panel.
+    @Test func staysOpenAfterADragThatEndsOutside() async throws {
+        defer { controller.invalidate() }
+        move(to: onNotch)
+        try await wait(300)
+        model.context.notch.hold(NotchStore.drag)
+        move(to: away)
+        try await wait(400)
+        model.context.notch.release(NotchStore.drag)
+        try await wait(900)
+        #expect(model.isOpen)
+    }
+
+    /// A drag that ends in the panel changes nothing.
+    @Test func closesAsUsualAfterADragInThePanel() async throws {
+        defer { controller.invalidate() }
+        move(to: onNotch)
+        try await wait(300)
+        model.context.notch.hold(NotchStore.drag)
+        try await wait(100)
+        model.context.notch.release(NotchStore.drag)
+        try await wait(100)
+        move(to: away)
+        try await wait(800)
         #expect(!model.isOpen)
     }
 
