@@ -96,14 +96,14 @@ final class NotchModel {
     /// Only the categories that contain tools.
     var categories: [ToolCategory] { ToolCategory.allCases.filter { !registry.tools(in: $0).isEmpty } }
 
-    /// "JSON copied", or nil when there is no useful information.
+    /// "JSON" for copied JSON, or nil when there is no useful information.
     var inputLabel: String? {
         guard case .home = route, !isSearchMode, let best = suggestions.first else { return nil }
         switch input {
-        case .files(let urls) where urls.allSatisfy(PastedImage.contains): return "Image copied"
+        case .files(let urls) where urls.allSatisfy(PastedImage.contains): return "Image"
         // File names do not fit adjacent to the notch.
         case .files: return nil
-        case .text: return "\(best.inputLabel ?? "Text") copied"
+        case .text: return best.inputLabel ?? "Text"
         case .none: return nil
         }
     }

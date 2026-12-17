@@ -5,14 +5,14 @@ public enum EverydayModule: ToolModule {
     public static var tools: [Tool] {
         [
             Tool(
-                id: "calculator", name: "Calculator and percentages", summary: "Sums and percentages", inputLabel: "Calculation",
+                id: "calculator", name: "Calculator and percentages", summary: "Sums and percentages", inputLabel: "Math",
                 symbol: "plus.forwardslash.minus", category: .everyday,
                 keywords: ["math", "maths", "percent", "sum", "add", "multiply", "divide", "discount", "tip", "tax"],
                 match: { Suggestion.calculator($0) },
                 makeView: { AnyView(CalculatorView(input: $0.text ?? "")) }
             ),
             Tool(
-                id: "unit-converter", name: "Unit converter", summary: "Length, weight, data and more", inputLabel: "Measurement",
+                id: "unit-converter", name: "Unit converter", summary: "Length, weight, data and more", inputLabel: "Units",
                 symbol: "ruler", category: .everyday,
                 keywords: ["convert", "length", "distance", "mass", "weight", "temperature", "volume", "area", "speed", "time", "data", "pressure",
                            "energy", "power", "angle", "fuel", "miles", "kilometers", "pounds", "kilograms", "celsius", "fahrenheit", "cooking",

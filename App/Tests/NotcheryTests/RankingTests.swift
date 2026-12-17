@@ -136,11 +136,21 @@ import Testing
                                      hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
         board.clearContents()
         board.setData(try #require(image?.representation(using: .png, properties: [:])), forType: .png)
-        for _ in 0..<300 where model.inputLabel != "Image copied" || model.suggestions.first?.category != .images { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<300 where model.inputLabel != "Image" || model.suggestions.first?.category != .images { try await Task.sleep(for: .milliseconds(10)) }
         let file = try #require(model.input.files.first)
         defer { try? FileManager.default.removeItem(at: file) }
-        #expect(model.inputLabel == "Image copied")
+        #expect(model.inputLabel == "Image")
         #expect(model.suggestions.first?.category == .images)
+    }
+
+    /// The space adjacent to the notch is small. A cut label is not readable.
+    @Test func labelsFitAdjacentToTheNotch() {
+        // The notch of a 13-inch MacBook Air.
+        let space = (NotchGeometry.openWidth - 185) / 2 - 24
+        for label in Set(registry.tools.map { $0.inputLabel ?? "Text" }) {
+            let width = (label as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11, weight: .semibold)]).width
+            #expect(width < space, "\(label) needs \(width) of \(space)")
+        }
     }
 
     @Test func listsEveryTool() {

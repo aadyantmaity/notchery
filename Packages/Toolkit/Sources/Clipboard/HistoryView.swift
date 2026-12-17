@@ -71,7 +71,7 @@ struct HistoryView: View {
 
     private var list: some View {
         let visible = Self.visible(history.items, found: found, pinnedOnly: showsPinned)
-        return ToolPage("Clipboard history") {
+        return ToolPage("Clipboard") {
             HistoryNotice(history: history)
             if visible.isEmpty { empty } else { rows(visible) }
         } controls: {

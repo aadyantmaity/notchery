@@ -53,7 +53,7 @@ public struct Tool: Identifiable, Sendable {
     public let name: String
     /// A short description after the name, such as "Tidy or find the error".
     public let summary: String
-    /// The name of the input, such as "JSON". When this tool is the best match, the app shows "JSON copied".
+    /// The name of the input, such as "JSON". When this tool is the best match, the app shows this adjacent to the notch.
     public let inputLabel: String?
     /// The SF Symbol name.
     public let symbol: String

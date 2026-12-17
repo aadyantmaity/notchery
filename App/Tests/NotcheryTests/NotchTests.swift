@@ -148,7 +148,7 @@ private let plain = NotchGeometry(
         #expect(model.inputLabel == nil)
         model.setInput(.text("hello"))
         for _ in 0..<100 where model.suggestions.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(model.inputLabel == "Text copied")
+        #expect(model.inputLabel == "Text")
         model.isSearchFocused = true
         #expect(model.inputLabel == nil)
     }

@@ -342,10 +342,10 @@ private func wait(_ milliseconds: Int) async throws { try await Task.sleep(for: 
         let model = try makeModel(tools: [json])
         model.setInput(.text("{}"))
         try await wait(300)
-        #expect(model.inputLabel == "JSON copied")
+        #expect(model.inputLabel == "JSON")
         model.setInput(.text("slow"))
         try await wait(300)
-        #expect(model.inputLabel != "JSON copied")
+        #expect(model.inputLabel != "JSON")
     }
 
     // MARK: Open and close
