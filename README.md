@@ -1,7 +1,14 @@
+<img src="docs/icon.png" width="96" alt="The Notchery icon">
+
 # Notchery
 
 Notchery is a Mac app that lives in the notch. It has 30 tools for text, files, images, PDFs, video and daily tasks. All
 work occurs on your Mac. The app has no account, no tracking and no network connections.
+
+| | |
+|---|---|
+| ![The home view with a search field and six categories](docs/home.png) | ![The image converter with two images](docs/images.png) |
+| ![The JSON formatter with a formatted example](docs/json.png) | ![The unit converter shows that 26.2 miles are 42.1648128 kilometers](docs/units.png) |
 
 ## Install
 
